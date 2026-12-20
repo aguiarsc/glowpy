@@ -1,0 +1,47 @@
+{
+  "pipeline": "snowflake-dev-deploy",
+  "run": "20260601.3",
+  "agent": "Azure Pipelines 45",
+  "machine": "fv-az1234",
+  "branch": "refs/heads/main",
+  "target": {
+    "account": "$SNOWFLAKE_ACCOUNT",
+    "role": "$SNOWFLAKE_ROLE",
+    "warehouse": "$SNOWFLAKE_WAREHOUSE",
+    "database": "DEV_DB",
+    "schema": "PUBLIC",
+    "history": "DEV_DB.METADATA.DEPLOYMENT_HISTORY"
+  },
+  "commands": [
+    {"command": "git sparse-checkout init --cone", "exit_code": 0, "duration": "0.8s", "stdout": "Sparse checkout initialized"},
+    {"command": "uv tool run schemachange --version", "exit_code": 0, "duration": "12.6s", "stdout": "schemachange 3.2.1"},
+    {"command": "snowsql -q SHOW TASKS LIKE '%ETL%'", "exit_code": 0, "duration": "0.4s", "stdout": "DAILY_ORDERS_ETL\nCUSTOMER_SYNC"}
+  ],
+  "resources": [
+    {"resource": "disk", "used": "5.6 GB", "available": "44.6 GB", "status": "ok"},
+    {"resource": "memory", "used": "2.3 GB", "available": "16.0 GB", "status": "ok"},
+    {"resource": "cpu", "used": "12.45%", "available": "-", "status": "ok"}
+  ],
+  "setup": [
+    {"label": "Initialize hosted agent", "status": "done", "detail": "3.250.1"},
+    {"label": "Checkout repository", "status": "done", "detail": "sparse checkout, main"},
+    {"label": "Use Python", "status": "done", "detail": "3.11.9"},
+    {"label": "Install deploy tools", "status": "done", "detail": "schemachange 3.2.1, connector 3.1.0"},
+    {"label": "Validate Snowflake connection", "status": "done", "detail": "Connector OK"}
+  ],
+  "changes": [
+    {"time": "00:02", "label": "V1.0.001 raw tables", "objects": "RAW_ORDERS, RAW_CUSTOMERS", "duration": "1.33s", "status": "done"},
+    {"time": "00:03", "label": "V1.0.002 staging views", "objects": "STG_ORDERS, STG_CUSTOMERS", "duration": "1.21s", "status": "done"},
+    {"time": "00:04", "label": "V1.0.003 streams", "objects": "STREAM_ORDERS, STREAM_CUSTOMERS", "duration": "1.22s", "status": "done"},
+    {"time": "00:07", "label": "V1.1.001 procedures", "objects": "PROCESS_ORDERS, ENRICH_CUSTOMER_DATA", "duration": "2.55s", "status": "done"},
+    {"time": "00:09", "label": "V1.1.002 tasks", "objects": "DAILY_ORDERS_ETL, CUSTOMER_SYNC", "duration": "1.89s", "status": "done"},
+    {"time": "00:13", "label": "V1.2.001 marts", "objects": "MART_DAILY_SALES, MV_SALES_SUMMARY", "duration": "3.66s", "status": "done"},
+    {"time": "00:14", "label": "V1.2.002 grants", "objects": "ANALYST_ROLE, REPORTING_ROLE", "duration": "1.22s", "status": "done"}
+  ],
+  "validation": [
+    {"check": "deployment history", "expected": "47", "actual": "47", "status": "ok"},
+    {"check": "etl task state", "expected": "SCHEDULED", "actual": "SCHEDULED", "status": "ok"},
+    {"check": "task cadence", "expected": "5 MINUTE", "actual": "5 MINUTE", "status": "ok"},
+    {"check": "job warning state", "expected": "clean", "actual": "warning", "status": "warning"}
+  ]
+}

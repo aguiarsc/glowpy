@@ -1,0 +1,123 @@
+Snowflake DEV Deployment ───────────────────────────────────────────────────────
+
+<AZURE DEVOPS>
+
+run #20260601.3  [DEV]  <SCHEMACHANGE>  [WARNINGS]
+
+Agent
+pipeline : snowflake-dev-deploy
+run      : 20260601.3
+agent    : Azure Pipelines 45
+machine  : fv-az1234
+branch   : refs/heads/main
+
+┌─ Command ─────────────────────────────────────────────────────┐
+│  schemachange --apply                                         │
+│    --account $SNOWFLAKE_ACCOUNT                               │
+│    --role $SNOWFLAKE_ROLE                                     │
+│    --warehouse $SNOWFLAKE_WAREHOUSE                           │
+│    --change-history-table DEV_DB.METADATA.DEPLOYMENT_HISTORY  │
+└───────────────────────────────────────────────────────────────┘
+
+Workspace ──────────────────────────────────────────────────────────────────────
+
+schemachange
+├── migrations
+│   └── V1.0.001__create_raw_tables.sql
+├── migrations
+│   └── V1.1.002__create_tasks.sql
+└── reports
+    └── deployment_report.md
+
+┌────────────────────────────────────────────────────┐
+│ command                             exit  duration │
+├────────────────────────────────────────────────────┤
+│ git sparse-checkout init --cone        0      0.8s │
+│ uv tool run schemachange --version     0     12.6s │
+│ snowsql -q SHOW TASKS LIKE '%ETL%'     0      0.4s │
+└────────────────────────────────────────────────────┘
+
+┌─ Command succeeded ────────────────────┐
+│  $ snowsql -q SHOW TASKS LIKE '%ETL%'  │
+│  exit: 0                               │
+│  duration: 0.4s                        │
+│  stdout:                               │
+│    DAILY_ORDERS_ETL                    │
+│    CUSTOMER_SYNC                       │
+└────────────────────────────────────────┘
+
+┌─────────────────────────────────────┐
+│ resource  used    available  status │
+├─────────────────────────────────────┤
+│ disk      5.6 GB  44.6 GB    OK     │
+│ memory    2.3 GB  16.0 GB    OK     │
+│ cpu       12.45%  -          OK     │
+└─────────────────────────────────────┘
+
+Job setup
+✓ Initialize hosted agent        3.250.1
+✓ Checkout repository            sparse checkout, main
+✓ Use Python                     3.11.9
+✓ Install deploy tools           schemachange 3.2.1, connector 3.1.0
+✓ Validate Snowflake connection  Connector OK
+
+┌─ Runtime primitives ──────────────────────────────┐
+│  Discover changes: [##################] 100% 3/3  │
+│  Publish deployment report: done in 0.0s          │
+└───────────────────────────────────────────────────┘
+
+┌─ Log helper ──────────────────────────────────────┐
+│  INFO: connector ready                            │
+│  WARNING: job completed with warning annotations  │
+│  ERROR: manual review required                    │
+│  Detail: Azure warning state is not clean         │
+└───────────────────────────────────────────────────┘
+
+Deploy target
+account   : $SNOWFLAKE_ACCOUNT
+role      : $SNOWFLAKE_ROLE
+warehouse : $SNOWFLAKE_WAREHOUSE
+database  : DEV_DB
+schema    : PUBLIC
+history   : DEV_DB.METADATA.DEPLOYMENT_HISTORY
+
+Schemachange deployment ────────────────────────────────────────────────────────
+
+Change timeline
+✓ 00:02  V1.0.001 raw tables     RAW_ORDERS, RAW_CUSTOMERS, 1.33s
+✓ 00:03  V1.0.002 staging views  STG_ORDERS, STG_CUSTOMERS, 1.21s
+✓ 00:04  V1.0.003 streams        STREAM_ORDERS, STREAM_CUSTOMERS, 1.22s
+✓ 00:07  V1.1.001 procedures     PROCESS_ORDERS, ENRICH_CUSTOMER_DATA, 2.55s
+✓ 00:09  V1.1.002 tasks          DAILY_ORDERS_ETL, CUSTOMER_SYNC, 1.89s
+✓ 00:13  V1.2.001 marts          MART_DAILY_SALES, MV_SALES_SUMMARY, 3.66s
+✓ 00:14  V1.2.002 grants         ANALYST_ROLE, REPORTING_ROLE, 1.22s
+
+┌────────────────────────────────────────────────────────────────────────────────┐
+│ change                  objects                               duration  status │
+├────────────────────────────────────────────────────────────────────────────────┤
+│ V1.0.001 raw tables     RAW_ORDERS, RAW_CUSTOMERS                1.33s  DONE   │
+│ V1.0.002 staging views  STG_ORDERS, STG_CUSTOMERS                1.21s  DONE   │
+│ V1.0.003 streams        STREAM_ORDERS, STREAM_CUSTOMERS          1.22s  DONE   │
+│ V1.1.001 procedures     PROCESS_ORDERS, ENRICH_CUSTOMER_DATA     2.55s  DONE   │
+│ V1.1.002 tasks          DAILY_ORDERS_ETL, CUSTOMER_SYNC          1.89s  DONE   │
+│ V1.2.001 marts          MART_DAILY_SALES, MV_SALES_SUMMARY       3.66s  DONE   │
+│ V1.2.002 grants         ANALYST_ROLE, REPORTING_ROLE             1.22s  DONE   │
+└────────────────────────────────────────────────────────────────────────────────┘
+
+Post deployment validation ─────────────────────────────────────────────────────
+
+┌───────────────────────────────────────────────────┐
+│ check               expected   actual     status  │
+├───────────────────────────────────────────────────┤
+│ deployment history  47         47         OK      │
+│ etl task state      SCHEDULED  SCHEDULED  OK      │
+│ task cadence        5 MINUTE   5 MINUTE   OK      │
+│ job warning state   clean      warning    WARNING │
+└───────────────────────────────────────────────────┘
+
+┌─ Warning report ──────────────────────────────────────────────────────┐
+│  ! WARNING: Job succeeded with warnings                               │
+│  Detail: 47 Snowflake changes applied in 18.45 seconds                │
+│  Hint: review Azure warning annotations before promoting DEV to TEST  │
+│  Next: publish deployment_report.md and keep task monitor enabled     │
+└───────────────────────────────────────────────────────────────────────┘

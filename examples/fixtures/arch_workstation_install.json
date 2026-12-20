@@ -1,0 +1,28 @@
+{
+  "host": "thinkpad-x1-carbon",
+  "disk": "/dev/nvme0n1",
+  "profile": "laptop-encrypted",
+  "kernel": "linux-lts",
+  "boot": "systemd-boot + sbctl",
+  "mounts": [
+    {"mount": "/boot", "fs": "vfat", "size": "1G", "status": "ok"},
+    {"mount": "/", "fs": "btrfs", "size": "220G", "status": "ok"},
+    {"mount": "/home", "fs": "btrfs", "size": "690G", "status": "ok"},
+    {"mount": "zram0", "fs": "swap", "size": "8G", "status": "pending"}
+  ],
+  "stages": [
+    {"time": "09:10", "label": "Partition disk", "status": "done", "detail": "gpt: EFI, luks-root"},
+    {"time": "09:18", "label": "Create LUKS volume", "status": "done", "detail": "argon2id, detached header copied"},
+    {"time": "09:23", "label": "Create btrfs subvolumes", "status": "done", "detail": "@, @home, @snapshots, @log"},
+    {"time": "09:41", "label": "Install base packages", "status": "running", "detail": "base linux-lts networkmanager sbctl"},
+    {"time": "09:55", "label": "Generate initramfs", "status": "pending", "detail": "encrypt + btrfs hooks"},
+    {"time": "10:02", "label": "Enroll secure boot keys", "status": "pending", "detail": "manual confirmation required"},
+    {"time": "10:08", "label": "Enable services", "status": "pending", "detail": "NetworkManager, fstrim.timer"}
+  ],
+  "command": {
+    "command": "pacstrap -K /mnt base linux-lts networkmanager sbctl",
+    "exit_code": 0,
+    "duration": "14m18s",
+    "stdout": "installing base\ninstalling linux-lts\ninstalling networkmanager\ninstalling sbctl"
+  }
+}

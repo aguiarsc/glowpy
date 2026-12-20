@@ -1,0 +1,3 @@
+UnicodeDecodeError: charmap codec cannot decode byte 0x9d in position 418
+tests/test_showcase_snapshots.py::test_showcase_unicode failed on windows-latest
+subprocess text capture decoded unicode snapshot output as cp1252

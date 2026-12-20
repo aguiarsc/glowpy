@@ -1,0 +1,26 @@
+{
+  "cluster": "prod-eu-payments",
+  "window": "02:00-03:00 UTC",
+  "repository": "s3://backups-prod-eu/postgres",
+  "encryption": "kms:alias/prod-backups",
+  "retention": "35 daily / 12 monthly",
+  "artifacts": [
+    {"name": "base.tar.zst", "size": "184.7G", "elapsed": "18m42s", "status": "ok"},
+    {"name": "wal-000834.tar", "size": "9.8G", "elapsed": "03m12s", "status": "ok"},
+    {"name": "manifest.json", "size": "42K", "elapsed": "00m01s", "status": "ok"},
+    {"name": "restore drill", "size": "-", "elapsed": "28 days", "status": "warning"}
+  ],
+  "verification": [
+    {"label": "Upload multipart objects", "status": "done", "detail": "14,283 parts"},
+    {"label": "Verify object checksums", "status": "done", "detail": "sha256 manifest"},
+    {"label": "Compare WAL continuity", "status": "done", "detail": "no gap detected"},
+    {"label": "Sample restore", "status": "running", "detail": "staging-restore-17"},
+    {"label": "Expire old snapshots", "status": "pending"}
+  ],
+  "restore_command": {
+    "command": "pgbackrest restore --stanza=prod-eu-payments --delta",
+    "exit_code": 0,
+    "duration": "26m04s",
+    "stdout": "restore started\nbase backup unpacked\nWAL replay complete\nrestore finished"
+  }
+}

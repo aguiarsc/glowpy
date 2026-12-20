@@ -1,0 +1,29 @@
+name: Publish
+
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    environment: pypi
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - run: uv sync --extra dev
+      - run: uv run pytest
+      - run: uv run python scripts/check_snippets.py
+      - run: uv run python scripts/run_tests_stdlib.py
+      - run: uv run python scripts/check_release.py
+      - run: uv run python scripts/check_import_cost.py
+      - run: uv run ruff check .
+      - run: uv run pyright
+      - run: uv build
+      - run: uv run python scripts/check_release.py
+      - run: uv run python scripts/check_wheel.py
+      - run: uv publish

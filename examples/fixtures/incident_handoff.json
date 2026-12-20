@@ -1,0 +1,26 @@
+{
+  "incident": "INC-1842",
+  "service": "checkout-api",
+  "severity": "SEV-2",
+  "commander": "ana.martin",
+  "started": "2026-06-01 07:12 UTC",
+  "signals": [
+    {"signal": "5xx rate", "current": "4.8%", "baseline": "0.12%", "status": "critical"},
+    {"signal": "latency p95", "current": "890ms", "baseline": "180ms", "status": "warning"},
+    {"signal": "db pool usage", "current": "97%", "baseline": "42%", "status": "critical"},
+    {"signal": "payments auth", "current": "healthy", "baseline": "healthy", "status": "ok"}
+  ],
+  "events": [
+    {"time": "07:13", "label": "Acknowledge PagerDuty", "status": "done", "detail": "commander assigned"},
+    {"time": "07:20", "label": "Shift 50% traffic to previous version", "status": "done", "detail": "error rate down to 2.1%"},
+    {"time": "07:31", "label": "Inspect DB pool saturation", "status": "running", "detail": "leaked sessions suspected"},
+    {"time": "07:38", "label": "Prepare rollback", "status": "pending", "detail": "release 1.4.1"},
+    {"time": "07:40", "label": "Send customer update", "status": "pending", "detail": "support macro ready"}
+  ],
+  "handoff": {
+    "next owner": "platform-oncall",
+    "handoff time": "07:42 UTC",
+    "open decision": "rollback if 5xx > 2% after next sample",
+    "links": "grafana/checkouts, pd/INC-1842, deploy/1.4.2"
+  }
+}
